@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, badge, dates, days, decision, kind %}
+{% block title %}Team leave{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Team leave</h1>
+  <p class="muted">Review requests from your team and see who's away.</p>
+</div>
+<div class="tiles">
+  {% for label, symbol, value in stats %}
+  <div class="card tile">
+    <div><div class="label">{{ label }}</div><div class="value">{{ value }}</div></div>
+    <div class="ring">{{ icon(symbol) }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<h2>Waiting for your decision</h2>
+{% for r in pending %}
+<form method="post" action="{{ url_for('decide', request_id=r.id) }}" class="card review">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <div class="stack">
+    <div class="person">{{ avatar(r.employee, r.user_id) }}<div><strong>{{ r.employee }}</strong><small>Asked on {{ r.created_at|nice_date }}</small></div></div>
+    <div class="facts">{{ kind(r.leave_type) }}<span class="kind">{{ icon('calendar') }}{{ dates(r) }}</span><span class="kind">{{ icon('clock') }}{{ days(r.days) }}</span></div>
+    <p class="text">{{ r.reason }}</p>
+    {% if r.left is not none %}<div class="muted">{{ days(r.left) }} of {{ r.leave_type|lower }} leave left in {{ r.year }} if approved</div>{% endif %}
+  </div>
+  <div class="stack">
+    <label><span>Comment <span class="muted">(required to reject)</span></span>
+      <textarea name="comment" rows="2" maxlength="{{ max_text }}"></textarea></label>
+    <div class="actions">
+      <button class="btn primary" name="decision" value="approve" aria-label="Approve {{ r.employee }}, {{ dates(r) }}">{{ icon('check') }}Approve</button>
+      <button class="btn danger" name="decision" value="reject" aria-label="Reject {{ r.employee }}, {{ dates(r) }}">{{ icon('x') }}Reject</button>
+    </div>
+  </div>
+</form>
+{% else %}
+<div class="card empty">{{ icon('check') }}<p>Nothing is waiting for you.</p></div>
+{% endfor %}
+
+<div class="heading" id="history">
+  <h2>Team history</h2>
+  <nav class="tabs" aria-label="Filter by status">
+    <a href="{{ url_for('team', _anchor='history') }}" {% if status not in statuses %}aria-current="page"{% endif %}>All</a>
+    {% for s in statuses %}<a href="{{ url_for('team', status=s, _anchor='history') }}" {% if s == status %}aria-current="page"{% endif %}>{{ s }}</a>{% endfor %}
+  </nav>
+</div>
+{% if history %}
+<div class="card table-wrap"><table>
+  <thead><tr><th>Employee</th><th>Dates</th><th>Type</th><th>Length</th><th>Reason</th><th>Status</th><th>Decision</th></tr></thead>
+  <tbody>
+    {% for r in history %}
+    <tr>
+      <td class="nowrap strong" data-label="Employee"><span class="kind">{{ avatar(r.employee, r.user_id) }}{{ r.employee }}</span></td>
+      <td class="nowrap" data-label="Dates">{{ dates(r) }}</td>
+      <td data-label="Type">{{ r.leave_type }}</td>
+      <td class="nowrap" data-label="Length">{{ days(r.days) }}</td>
+      <td class="text" data-label="Reason">{{ r.reason }}</td>
+      <td data-label="Status">{{ badge(r.status) }}</td>
+      <td class="text" data-label="Decision"><div>{{ decision(r) }}</div></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="card empty">{{ icon('list') }}<p>No requests to show.</p></div>
+{% endif %}
+{% endblock %}

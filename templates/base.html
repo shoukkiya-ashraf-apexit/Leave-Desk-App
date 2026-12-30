@@ -1,0 +1,54 @@
+{% from "_macros.html" import icon, logo, avatar %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Leave{% endblock %} · Leave Desk</title>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+{% macro flashes() %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ icon('x' if category == 'error' else 'check') }}{{ message }}</p>
+  {% endfor %}
+{% endmacro %}
+{% if user %}
+<body class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('index') }}">{{ logo() }}</a>
+    <nav aria-label="Main">
+      {% if user.role == 'supervisor' %}
+      <a href="{{ url_for('team') }}" {% if request.endpoint == 'team' %}aria-current="page"{% endif %}>{{ icon('inbox') }}Approvals{% if pending %}<span class="count">{{ pending|length }}</span>{% endif %}</a>
+      <a href="{{ url_for('team', _anchor='history') }}">{{ icon('list') }}Team history</a>
+      {% else %}
+      <a href="{{ url_for('my_leave') }}" {% if request.endpoint == 'my_leave' %}aria-current="page"{% endif %}>{{ icon('calendar') }}My leave</a>
+      <a href="{{ url_for('new_request') }}" {% if request.endpoint == 'new_request' %}aria-current="page"{% endif %}>{{ icon('plus') }}Request leave</a>
+      {% endif %}
+    </nav>
+    <div class="account">
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button class="side-btn" aria-label="Log out">{{ icon('logout') }}<span>Log out</span></button>
+      </form>
+      <div class="person">{{ avatar(user.name, user.id) }}<div><strong>{{ user.name }}</strong><small>{{ user.role|capitalize }}</small></div></div>
+    </div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <button type="button" class="icon-btn" aria-label="Switch light or dark theme" title="Switch light or dark theme" data-theme-toggle>{{ icon('theme') }}</button>
+    </header>
+    <main>
+      {{ flashes() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+{% else %}
+<body>
+  {% block guest %}
+  <main class="guest-main">{{ flashes() }}{{ self.content() }}</main>
+  {% endblock %}
+</body>
+{% endif %}
+</html>

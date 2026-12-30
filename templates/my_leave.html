@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, dates, days, decision, kind %}
+{% block title %}My leave{% endblock %}
+{% block content %}
+{% set waiting = requests|selectattr('status', 'equalto', 'Pending')|list|length %}
+<div class="heading page-head">
+  <div>
+    <h1>My leave</h1>
+    <p class="muted">{% if waiting %}{{ waiting }} request{{ '' if waiting == 1 else 's' }} waiting for a decision.{% else %}No requests waiting for a decision.{% endif %}</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('new_request') }}">{{ icon('plus') }}Request leave</a>
+</div>
+
+<div class="heading">
+  <h2>Balance for {{ year }}</h2>
+  <nav class="tabs" aria-label="Balance year">
+    {% for y in years %}<a href="{{ url_for('my_leave', year=y) }}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
+  </nav>
+</div>
+<div class="tiles">
+  {% for b in balances %}
+  <div class="card tile">
+    <div>
+      <div class="label">{{ b.type }}</div>
+      <div class="value">{{ b.approved + b.pending if b.total is none else b.left }}</div>
+      <div class="unit">{% if b.total is none %}days booked{% else %}of {{ b.total }} days left{% endif %}</div>
+    </div>
+    <div class="ring">
+      {% if b.total is not none %}
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="28" class="track"/>
+        <circle cx="32" cy="32" r="28" class="fill" pathLength="100" stroke-dasharray="{{ 100 * b.left / b.total }} 100"/>
+      </svg>
+      {% endif %}
+      {{ icon(b.type) }}
+    </div>
+    <div class="tile-foot">{{ b.approved }} approved, {{ b.pending }} pending</div>
+  </div>
+  {% endfor %}
+</div>
+
+<h2>My requests</h2>
+{% if requests %}
+<div class="card table-wrap"><table>
+  <thead><tr><th>Dates</th><th>Type</th><th>Length</th><th>Reason</th><th>Status</th><th>Decision</th><th><span class="sr">Action</span></th></tr></thead>
+  <tbody>
+    {% for r in requests %}
+    <tr>
+      <td class="nowrap strong" data-label="Dates">{{ dates(r) }}</td>
+      <td data-label="Type">{{ kind(r.leave_type) }}</td>
+      <td class="nowrap" data-label="Length">{{ days(r.days) }}</td>
+      <td class="text" data-label="Reason">{{ r.reason }}</td>
+      <td data-label="Status">{{ badge(r.status) }}</td>
+      <td class="text" data-label="Decision"><div>{{ decision(r) }}</div></td>
+      <td class="action">{% if r.status == 'Pending' %}
+        <form method="post" action="{{ url_for('cancel_request', request_id=r.id) }}">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <button class="btn small" aria-label="Cancel request for {{ dates(r) }}">Cancel</button>
+        </form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="card empty">{{ icon('calendar') }}<p>You haven't requested any leave yet.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Request leave{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Request leave</h1>
+  {% if supervisor %}<p class="muted">{{ supervisor.name }} will review this request.</p>{% endif %}
+</div>
+<form method="post" class="request-grid" id="leave-form" data-left='{{ left|tojson }}'>
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <div class="card stack">
+    <fieldset>
+      <legend>Leave type</legend>
+      <div class="choices">
+        {% for name in leave_types %}
+        <label class="choice"><input type="radio" name="leave_type" value="{{ name }}" required {% if form.leave_type == name or (not form.leave_type and loop.first) %}checked{% endif %}>{{ icon(name) }}{{ name }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="pair">
+      <label>First day <input type="date" name="start_date" value="{{ form.start_date }}" required></label>
+      <label>Last day <input type="date" name="end_date" value="{{ form.end_date }}" required></label>
+    </div>
+    <p class="muted">Weekends aren't counted. Only sick leave can start in the past.</p>
+    <label>Reason <textarea name="reason" rows="4" maxlength="{{ max_text }}" required>{{ form.reason }}</textarea></label>
+    <div class="actions">
+      <button class="btn primary">Send request</button>
+      <a class="btn" href="{{ url_for('my_leave') }}">Back</a>
+    </div>
+  </div>
+  <aside class="card summary" aria-live="polite" hidden>
+    <div class="label">Your request</div>
+    <div class="value" data-days>0</div>
+    <div class="unit">working days</div>
+    <p data-note>Pick your dates to see how many days you'll use.</p>
+  </aside>
+</form>
+{% endblock %}

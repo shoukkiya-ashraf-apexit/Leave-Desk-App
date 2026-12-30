@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, logo, avatar %}
+{% block title %}Log in{% endblock %}
+{% block guest %}
+<main class="login">
+  <section class="login-brand">
+    <div class="brand">{{ logo() }}</div>
+    <div>
+      <p class="pitch">Time off, sorted.</p>
+      <p>Request leave, check your balance and get a decision from your supervisor in one place.</p>
+    </div>
+    <div class="mini-cal" aria-hidden="true">
+      {% for n in range(1, 29) %}<span class="{{ 'on' if n in (10, 11, 12) else 'soft' if n in (18, 19) else 'off' if n % 7 in (6, 0) else '' }}">{{ n }}</span>{% endfor %}
+    </div>
+  </section>
+  <section class="login-form">
+    <div>
+      <h1>Log in</h1>
+      <p class="muted">Use your account, or pick a demo one below.</p>
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="flash {{ category }}" role="alert">{{ icon('x') }}{{ message }}</p>
+      {% endfor %}
+      <form method="post" class="stack">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <label>Username <input name="username" autocomplete="username" required autofocus></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn primary">Log in</button>
+      </form>
+      <h2>Demo accounts</h2>
+      <div class="demo">
+        {% for username, name, note, password, id in [
+          ('aisha', 'Aisha Patel', "Employee, Sara's team", 'emp123', 3),
+          ('ben', 'Ben Carter', "Employee, Sara's team", 'emp123', 4),
+          ('chloe', 'Chloe Martin', "Employee, David's team", 'emp123', 5),
+          ('sara', 'Sara Khan', 'Supervisor', 'super123', 1),
+          ('david', 'David Lee', 'Supervisor', 'super123', 2)] %}
+        <button type="button" data-user="{{ username }}" data-pass="{{ password }}">{{ avatar(name, id) }}<span><strong>{{ name }}</strong><small>{{ note }}</small></span><code>{{ username }} / {{ password }}</code></button>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
